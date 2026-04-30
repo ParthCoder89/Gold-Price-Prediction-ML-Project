@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Gold AI Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+background: #0f2027;
+color: white;
+font-family: Arial;
+text-align: center;
+}
+
+.container {
+display: flex;
+flex-wrap: wrap;
+justify-content: center;
+gap: 20px;
+padding: 20px;
+}
+
+.card {
+background: #1e2a38;
+padding: 20px;
+border-radius: 15px;
+width: 300px;
+}
+.card {
+background: rgba(255,255,255,0.1);
+backdrop-filter: blur(10px);
+box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+transition: 0.3s;
+}
+
+.card:hover {
+transform: scale(1.05);
+}
+
+button {
+transition: 0.3s;
+}
+
+button:hover {
+transform: scale(1.1);
+}
+
+button {
+padding: 10px;
+background: gold;
+border: none;
+cursor: pointer;
+margin-top: 10px;
+}
+
+input {
+padding: 10px;
+width: 90%;
+margin: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💰 Gold AI Dashboard</h1>
+
+<div class="container">
+
+<!-- Live Price -->
+<div class="card">
+<h2>Live Price</h2>
+<h1>₹ <span id="price">{{ live_price }}</span></h1>
+</div>
+
+<!-- Prediction -->
+<div class="card">
+<h2>🔮 Prediction</h2>
+<input id="month" placeholder="Month (1-12)">
+<input id="year" placeholder="Year">
+<button onclick="predict()">Predict</button>
+<h3 id="result"></h3>
+</div>
+
+<!-- Alert -->
+<div class="card">
+<h2>🔔 Alert</h2>
+<input id="alertPrice" placeholder="Enter price">
+<button onclick="setAlert()">Set Alert</button>
+</div>
+
+</div>
+
+<!-- Chart -->
+<canvas id="chart" width="600" height="300"></canvas>
+
+<script>
+let prices = [];
+let labels = [];
+
+const ctx = document.getElementById("chart").getContext("2d");
+
+const chart = new Chart(ctx, {
+type: "line",
+data: {
+labels: labels,
+datasets: [{
+label: "Gold Price",
+data: prices,
+borderColor: "gold"
+}]
+}
+});
+
+// 🔮 Prediction
+async function predict(){
+let month = document.getElementById("month").value;
+let year = document.getElementById("year").value;
+
+if(month < 1 || month > 12){
+  alert("Enter valid month (1-12)");
+  return;
+}
+
+if(year < 2015 || year > 2030){
+  alert("Enter valid year");
+  return;
+}
+if(!month || !year){
+alert("Enter month and year");
+return;
+}
+
+let res = await fetch("/predict", {
+method: "POST",
+headers: {"Content-Type":"application/json"},
+body: JSON.stringify({month, year})
+});
+
+let data = await res.json();
+
+document.getElementById("result").innerText =
+data.price ? "₹ " + data.price : data.error;
+}
+
+// 💰 Live price + chart + alerts
+async function fetchPrice(){
+let res = await fetch("/live-price");
+let data = await res.json();
+
+document.getElementById("price").innerText = data.price;
+
+labels.push(new Date().toLocaleTimeString());
+prices.push(data.price);
+
+if(labels.length > 10){
+labels.shift();
+prices.shift();
+}
+
+chart.update();
+
+// alerts
+data.alerts.forEach(a => {
+alert("🚨 Price reached ₹" + a);
+});
+}
+
+// 🔔 Set alert
+function setAlert(){
+let price = document.getElementById("alertPrice").value;
+
+fetch("/set-alert", {
+method: "POST",
+headers: {"Content-Type":"application/x-www-form-urlencoded"},
+body: "price=" + price
+})
+.then(res => res.json())
+.then(data => alert(data.message));
+}
+
+setInterval(fetchPrice, 4000);
+fetchPrice();
+
+</script>
+
+</body>
+</html>
