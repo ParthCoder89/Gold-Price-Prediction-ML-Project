@@ -9,6 +9,10 @@ document.querySelectorAll('a,button,select,input,.quick-card,.mini-card,.stat-bl
   el.addEventListener('mouseleave',()=>document.body.classList.remove('hovering'));
 });
 
+document.querySelector(".menu-btn").onclick = () => {
+  document.querySelector(".nav-links").classList.toggle("show");
+};
+
 /* ─── Page Router ─── */
 function showPage(name){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
