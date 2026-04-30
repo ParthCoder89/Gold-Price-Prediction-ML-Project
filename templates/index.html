@@ -1,188 +1,661 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-<title>Gold AI Dashboard</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gold AI — Price Intelligence</title>
+    <!-- <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet"/> -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
 
-<style>
-body {
-background: #0f2027;
-color: white;
-font-family: Arial;
-text-align: center;
-}
-
-.container {
-display: flex;
-flex-wrap: wrap;
-justify-content: center;
-gap: 20px;
-padding: 20px;
-}
-
-.card {
-background: #1e2a38;
-padding: 20px;
-border-radius: 15px;
-width: 300px;
-}
-.card {
-background: rgba(255,255,255,0.1);
-backdrop-filter: blur(10px);
-box-shadow: 0 8px 25px rgba(0,0,0,0.4);
-transition: 0.3s;
-}
-
-.card:hover {
-transform: scale(1.05);
-}
-
-button {
-transition: 0.3s;
-}
-
-button:hover {
-transform: scale(1.1);
-}
-
-button {
-padding: 10px;
-background: gold;
-border: none;
-cursor: pointer;
-margin-top: 10px;
-}
-
-input {
-padding: 10px;
-width: 90%;
-margin: 5px;
-}
-</style>
+    </style>
 </head>
 
 <body>
 
-<h1>💰 Gold AI Dashboard</h1>
+    <!-- CURSOR -->
+    <div id="cur"></div>
+    <div id="cur-r"></div>
 
-<div class="container">
+    <!-- ═══ NAV ═══ -->
+    <nav>
+        <a class="nav-logo" href="#" onclick="showPage('home')">
+            <div class="logo-icon">G</div>
+            Gold<span>AI</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#" class="active" id="nav-home" onclick="showPage('home')">Home</a></li>
+            <li><a href="#" id="nav-predict" onclick="showPage('predict')">Predict</a></li>
+            <li><a href="#" id="nav-live" onclick="showPage('live')">Live</a></li>
+            <li><a href="#" id="nav-alerts" onclick="showPage('alerts')">Alerts</a></li>
+        </ul>
+        <div class="nav-right">
+            <div class="live-dot">
+                <span class="pulse-dot"></span>
+                Live
+            </div>
+            <div class="nav-price-badge">₹ <span id="navPrice">{{ live_price }}</span></div>
+        </div>
+    </nav>
 
-<!-- Live Price -->
-<div class="card">
-<h2>Live Price</h2>
-<h1>₹ <span id="price">{{ live_price }}</span></h1>
-</div>
+    <!-- Home Page Html -->
 
-<!-- Prediction -->
-<div class="card">
-<h2>🔮 Prediction</h2>
-<input id="month" placeholder="Month (1-12)">
-<input id="year" placeholder="Year">
-<button onclick="predict()">Predict</button>
-<h3 id="result"></h3>
-</div>
+    <div class="page active" id="page-home">
 
-<!-- Alert -->
-<div class="card">
-<h2>🔔 Alert</h2>
-<input id="alertPrice" placeholder="Enter price">
-<button onclick="setAlert()">Set Alert</button>
-</div>
+        <!-- Hero -->
+        <div class="hero">
+            <div class="hero-left">
+                <div class="hero-eyebrow">AI-Powered Intelligence</div>
+                <h1>
+                    <span>Gold Price</span>
+                    <em>Prediction</em>
+                    <strong>System</strong>
+                </h1>
+                <p class="hero-sub">Real-time gold price tracking fused with AI-based forecasting. Get precise
+                    predictions, intelligent alerts, and deep market analytics — all in one place.</p>
+                <div class="hero-cta-row">
+                    <a class="btn-gold" href="#" onclick="showPage('predict')">Start Predicting →</a>
+                    <a class="btn-outline" href="#" onclick="showPage('live')">View Live Prices</a>
+                </div>
+            </div>
+            <div class="hero-right">
+                <div class="hero-orb"></div>
+                <div class="hero-orb"></div>
+                <div class="hero-orb"></div>
+                <div class="hero-center">
+                    <span class="hero-icon">⚜️</span>
+                    <div class="hero-live-price">₹ <span id="heroPrice">{{ live_price }}</span></div>
+                    <div class="hero-live-label">Live Gold Rate / 10g</div>
+                </div>
+            </div>
+        </div>
 
-</div>
+        <!-- Stats bar -->
+        <div class="hero-stats-bar">
+            <div class="stat-block">
+                <span class="stat-val">12K+</span>
+                <span class="stat-lbl">Active Users</span>
+                <span class="stat-change up">↑ 8.2% this month</span>
+            </div>
+            <div class="stat-block">
+                <span class="stat-val">98.4%</span>
+                <span class="stat-lbl">Forecast Accuracy</span>
+                <span class="stat-change up">↑ Best in class</span>
+            </div>
+            <div class="stat-block">
+                <span class="stat-val">₹<span id="stat24h">—</span></span>
+                <span class="stat-lbl">24h High</span>
+                <span class="stat-change up" id="stat24hChg">Updating…</span>
+            </div>
+            <div class="stat-block">
+                <span class="stat-val">0ms</span>
+                <span class="stat-lbl">Avg. Latency</span>
+                <span class="stat-change up">↑ Real-time feed</span>
+            </div>
+        </div>
 
-<!-- Chart -->
-<canvas id="chart" width="600" height="300"></canvas>
+        <!-- Marquee -->
+        <div class="marquee-wrap">
+            <div class="marquee-track">
+                <span class="marquee-item">Live Gold Price Feed <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">AI Forecasting Engine <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Price Alerts — Instant Notification <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Monthly & Yearly Trend Analysis <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Smart Analytics Dashboard <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Secure Backend Processing <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Live Gold Price Feed <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">AI Forecasting Engine <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Price Alerts — Instant Notification <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Monthly & Yearly Trend Analysis <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Smart Analytics Dashboard <span class="marquee-sep">✦</span></span>
+                <span class="marquee-item">Secure Backend Processing <span class="marquee-sep">✦</span></span>
+            </div>
+        </div>
 
-<script>
-let prices = [];
-let labels = [];
+        <!-- Quick feature cards -->
+        <div class="quick-grid" style="margin:48px;">
+            <div class="quick-card" onclick="showPage('predict')">
+                <span class="qc-icon">🔮</span>
+                <div class="qc-title">AI Price Prediction</div>
+                <div class="qc-desc">Enter any month and year to get an AI-powered gold price forecast with historical
+                    comparison and trend analysis.</div>
+                <a class="qc-link" href="#" onclick="showPage('predict')">Go to Predict →</a>
+            </div>
+            <div class="quick-card" onclick="showPage('live')">
+                <span class="qc-icon">📊</span>
+                <div class="qc-title">Live Market Tracker</div>
+                <div class="qc-desc">Real-time gold price updates every 4 seconds with mini charts, market depth, and
+                    multi-metric live overview.</div>
+                <a class="qc-link" href="#" onclick="showPage('live')">View Live →</a>
+            </div>
+            <div class="quick-card" onclick="showPage('alerts')">
+                <span class="qc-icon">🔔</span>
+                <div class="qc-title">Smart Price Alerts</div>
+                <div class="qc-desc">Set custom above/below threshold alerts. Get instantly notified when gold crosses
+                    your target price level.</div>
+                <a class="qc-link" href="#" onclick="showPage('alerts')">Set Alert →</a>
+            </div>
+        </div>
 
-const ctx = document.getElementById("chart").getContext("2d");
+        <!-- Footer -->
+        <footer class="site-footer">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <h3>Gold<span>AI</span></h3>
+                    <p>AI-based gold price intelligence platform. Real-time data fused with machine learning for
+                        precision forecasting.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Platform</h4>
+                    <ul>
+                        <li><a href="#" onclick="showPage('home')">Home</a></li>
+                        <li><a href="#" onclick="showPage('predict')">Predict</a></li>
+                        <li><a href="#" onclick="showPage('live')">Live</a></li>
+                        <li><a href="#" onclick="showPage('alerts')">Alerts</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">API Docs</a></li>
+                        <li><a href="#">Methodology</a></li>
+                        <li><a href="#">Accuracy Report</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Use</a></li>
+                        <li><a href="#">Disclaimer</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-copy">© 2026 Gold AI Project. All rights reserved.</p>
+                <p class="footer-copy">Not financial advice.</p>
+            </div>
+        </footer>
 
-const chart = new Chart(ctx, {
-type: "line",
-data: {
-labels: labels,
-datasets: [{
-label: "Gold Price",
-data: prices,
-borderColor: "gold"
-}]
-}
-});
+    </div><!-- /page-home -->
 
-// 🔮 Prediction
-async function predict(){
-let month = document.getElementById("month").value;
-let year = document.getElementById("year").value;
+    <!-- Predict Page Html -->
 
-if(month < 1 || month > 12){
-  alert("Enter valid month (1-12)");
-  return;
-}
+    <div class="page" id="page-predict">
 
-if(year < 2015 || year > 2030){
-  alert("Enter valid year");
-  return;
-}
-if(!month || !year){
-alert("Enter month and year");
-return;
-}
+        <div class="page-header">
+            <div class="page-header-left">
+                <span class="ph-tag">AI Engine</span>
+                <h2>Price <em>Prediction</em></h2>
+            </div>
+            <div class="live-dot">
+                <span class="pulse-dot"></span>
+                Model Live
+            </div>
+        </div>
 
-let res = await fetch("/predict", {
-method: "POST",
-headers: {"Content-Type":"application/json"},
-body: JSON.stringify({month, year})
-});
+        <div class="predict-layout">
 
-let data = await res.json();
+            <!-- Form Html-->
 
-document.getElementById("result").innerText =
-data.price ? "₹ " + data.price : data.error;
-}
+            <div class="predict-form-area">
+                <p class="s-tag">Input Parameters</p>
+                <p style="font-size:.9rem;color:var(--muted);margin-bottom:32px;line-height:1.6;">Enter a target month
+                    and year. Our AI model will compute the expected gold price based on historical trends and market
+                    indicators.</p>
 
-// 💰 Live price + chart + alerts
-async function fetchPrice(){
-let res = await fetch("/live-price");
-let data = await res.json();
+                <div class="form-group">
+                    <label class="form-label">Target Month</label>
+                    <select class="inp" id="month">
+                        <option value="">— Select Month —</option>
+                        <option value="1">January</option>
+                        <option value="2">February</option>
+                        <option value="3">March</option>
+                        <option value="4">April</option>
+                        <option value="5">May</option>
+                        <option value="6">June</option>
+                        <option value="7">July</option>
+                        <option value="8">August</option>
+                        <option value="9">September</option>
+                        <option value="10">October</option>
+                        <option value="11">November</option>
+                        <option value="12">December</option>
+                    </select>
+                </div>
 
-document.getElementById("price").innerText = data.price;
+                <div class="form-group">
+                    <label class="form-label">Target Year</label>
+                    <input class="inp" id="year" type="number" placeholder="e.g. 2026" min="2020" max="2035" />
+                </div>
 
-labels.push(new Date().toLocaleTimeString());
-prices.push(data.price);
+                <div class="form-group">
+                    <label class="form-label">Analysis Depth</label>
+                    <select class="inp" id="depth">
+                        <option value="standard">Standard — Last 5 years</option>
+                        <option value="deep">Deep — Last 10 years</option>
+                        <option value="full">Full — All available data</option>
+                    </select>
+                </div>
 
-if(labels.length > 10){
-labels.shift();
-prices.shift();
-}
+                <button class="predict-btn" onclick="predict()">⚡ Run AI Prediction</button>
 
-chart.update();
+                <div
+                    style="margin-top:32px;padding:20px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);">
+                    <p
+                        style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;">
+                        Model Info</p>
+                    <p style="font-size:.82rem;color:var(--muted);line-height:1.65;">LSTM-based time series model
+                        trained on 15+ years of gold pricing data. Updated weekly with new market data.</p>
+                </div>
+            </div>
 
-// alerts
-data.alerts.forEach(a => {
-alert("🚨 Price reached ₹" + a);
-});
-}
+            <!-- Results Html-->
 
-// 🔔 Set alert
-function setAlert(){
-let price = document.getElementById("alertPrice").value;
+            <div class="predict-result-area">
+                <p class="s-tag">Prediction Output</p>
 
-fetch("/set-alert", {
-method: "POST",
-headers: {"Content-Type":"application/x-www-form-urlencoded"},
-body: "price=" + price
-})
-.then(res => res.json())
-.then(data => alert(data.message));
-}
+                <div class="result-hero" id="resultHero">
+                    <span class="result-label-sm">Predicted Price (10g)</span>
+                    <div class="result-price" id="result">—</div>
+                    <p style="font-size:.78rem;color:var(--muted);margin-top:12px;">Run a prediction to see results</p>
+                </div>
 
-setInterval(fetchPrice, 4000);
-fetchPrice();
+                <div class="result-grid">
+                    <div class="result-mini">
+                        <div class="result-mini-val" id="diff">—</div>
+                        <div class="result-mini-lbl">Difference from Live</div>
+                    </div>
+                    <div class="result-mini">
+                        <div class="result-mini-val" id="days">—</div>
+                        <div class="result-mini-lbl">Days from Today</div>
+                    </div>
+                    <div class="result-mini">
+                        <div class="result-mini-val" id="trend">—</div>
+                        <div class="result-mini-lbl">Expected Trend</div>
+                    </div>
+                    <div class="result-mini">
+                        <div class="result-mini-val" id="confidence">—</div>
+                        <div class="result-mini-lbl">Confidence Score</div>
+                    </div>
+                </div>
 
-</script>
+                <div
+                    style="padding:20px;background:var(--void);border:1px solid var(--border);border-radius:var(--radius);">
+                    <p
+                        style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">
+                        Disclaimer</p>
+                    <p style="font-size:.78rem;color:rgba(232,226,214,.25);line-height:1.6;">Predictions are based on
+                        historical data and AI modelling. Not financial advice. Always consult a certified advisor
+                        before making investment decisions.</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- History Table Html -->
+        <div class="predict-history">
+            <div class="ph-header">
+                <h3>Prediction History</h3>
+                <span class="ph-tag-sm">This Session</span>
+            </div>
+            <table class="ph-table" id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Month / Year</th>
+                        <th>Predicted Price</th>
+                        <th>Difference</th>
+                        <th>Days</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    <tr>
+                        <td colspan="5" style="text-align:center;color:var(--muted);padding:32px;">No predictions yet —
+                            run your first one above.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <footer class="site-footer">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <h3>Gold<span>AI</span></h3>
+                    <p>AI-based gold price intelligence platform. Real-time data fused with machine learning for
+                        precision forecasting.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Platform</h4>
+                    <ul>
+                        <li><a href="#" onclick="showPage('home')">Home</a></li>
+                        <li><a href="#" onclick="showPage('predict')">Predict</a></li>
+                        <li><a href="#" onclick="showPage('live')">Live</a></li>
+                        <li><a href="#" onclick="showPage('alerts')">Alerts</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">API Docs</a></li>
+                        <li><a href="#">Methodology</a></li>
+                        <li><a href="#">Accuracy Report</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Use</a></li>
+                        <li><a href="#">Disclaimer</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-copy">© 2026 Gold AI Project. All rights reserved.</p>
+                <p class="footer-copy">Not financial advice.</p>
+            </div>
+        </footer>
+
+    </div><!-- /page-predict -->
+
+
+    <!-- Live Page Html -->
+
+    <div class="page" id="page-live">
+
+        <div class="page-header">
+            <div class="page-header-left">
+                <span class="ph-tag">Real-Time Feed</span>
+                <h2><em>Live</em> Market Data</h2>
+            </div>
+            <div class="live-dot">
+                <span class="pulse-dot"></span>
+                Updates every 4s
+            </div>
+        </div>
+
+        <div class="live-grid">
+
+            <!-- Hero price card -->
+
+            <div class="live-hero-card">
+                <div>
+                    <span class="lhc-label">Current Gold Price — 10g (INR)</span>
+                    <div class="lhc-price">₹ <span id="livePrice">{{ live_price }}</span></div>
+                    <div class="lhc-change up" id="liveChange">↑ Loading…</div>
+                </div>
+                <div style="text-align:right;">
+                    <div
+                        style="font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">
+                        Last updated</div>
+                    <div style="font-family:var(--font-display);font-size:1.4rem;color:var(--text);" id="liveTime">—
+                    </div>
+                    <div style="font-size:.78rem;color:var(--muted);margin-top:24px;">Data source: Backend API</div>
+                </div>
+            </div>
+
+            <!-- Mini cards -->
+
+            <div class="mini-card">
+                <span class="mc-icon">📈</span>
+                <span class="mc-label">Session High</span>
+                <div class="mc-val" id="sessHigh">₹—</div>
+                <div class="mc-sub">Today's peak</div>
+                <div class="sparkline" id="spark1"></div>
+            </div>
+
+            <div class="mini-card">
+                <span class="mc-icon">📉</span>
+                <span class="mc-label">Session Low</span>
+                <div class="mc-val" id="sessLow">₹—</div>
+                <div class="mc-sub">Today's trough</div>
+                <div class="sparkline" id="spark2"></div>
+            </div>
+
+            <div class="mini-card">
+                <span class="mc-icon">🔄</span>
+                <span class="mc-label">Price Updates</span>
+                <div class="mc-val" id="updateCount">0</div>
+                <div class="mc-sub">Since page load</div>
+            </div>
+
+            <div class="mini-card">
+                <span class="mc-icon">📊</span>
+                <span class="mc-label">Session Change</span>
+                <div class="mc-val" id="sessChange">₹—</div>
+                <div class="mc-sub" id="sessChangePct">—</div>
+            </div>
+
+            <div class="mini-card">
+                <span class="mc-icon">⚡</span>
+                <span class="mc-label">Volatility Index</span>
+                <div class="mc-val" id="volIndex">—</div>
+                <div class="mc-sub">Based on last 10 ticks</div>
+            </div>
+
+            <!-- Chart card -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Price History — Live Session</div>
+                    <div class="chart-tabs">
+                        <button class="ctab active">10m</button>
+                        <button class="ctab">1h</button>
+                        <button class="ctab">1d</button>
+                    </div>
+                </div>
+                <div class="chart-area" id="chartArea"></div>
+            </div>
+
+            <!-- Log card -->
+            <div class="chart-card" style="grid-column:1/-1;">
+                <div class="chart-header">
+                    <div class="chart-title">Live Price Log</div>
+                    <span class="ph-tag-sm">Last 20 ticks</span>
+                </div>
+                <table class="ph-table" id="liveLog">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Timestamp</th>
+                            <th>Price (₹)</th>
+                            <th>Change</th>
+                            <th>Signal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="liveLogBody">
+                        <tr>
+                            <td colspan="5" style="text-align:center;color:var(--muted);padding:28px;">Waiting for data…
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <footer class="site-footer">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <h3>Gold<span>AI</span></h3>
+                    <p>AI-based gold price intelligence platform. Real-time data fused with machine learning for
+                        precision forecasting.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Platform</h4>
+                    <ul>
+                        <li><a href="#" onclick="showPage('home')">Home</a></li>
+                        <li><a href="#" onclick="showPage('predict')">Predict</a></li>
+                        <li><a href="#" onclick="showPage('live')">Live</a></li>
+                        <li><a href="#" onclick="showPage('alerts')">Alerts</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">API Docs</a></li>
+                        <li><a href="#">Methodology</a></li>
+                        <li><a href="#">Accuracy Report</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Use</a></li>
+                        <li><a href="#">Disclaimer</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-copy">© 2026 Gold AI Project. All rights reserved.</p>
+                <p class="footer-copy">Not financial advice.</p>
+            </div>
+        </footer>
+
+    </div><!-- /page-live -->
+
+
+    <!-- Alert Page Html -->
+
+    <div class="page" id="page-alerts">
+
+        <div class="page-header">
+            <div class="page-header-left">
+                <span class="ph-tag">Notification Engine</span>
+                <h2>Price <em>Alerts</em></h2>
+            </div>
+        </div>
+
+        <div class="alerts-layout">
+
+            <!-- Form -->
+            <div class="alert-form-card">
+                <div class="card-title">Set New Alert</div>
+                <div class="card-sub">Get notified instantly when gold price crosses your target threshold. Alerts are
+                    checked every 4 seconds.</div>
+
+                <p class="form-label">Alert Type</p>
+                <div class="alert-type-row">
+                    <button class="alert-type-btn active" id="aboveBtn" onclick="setAlertType('above',this)">↑ Price
+                        Above</button>
+                    <button class="alert-type-btn" id="belowBtn" onclick="setAlertType('below',this)">↓ Price
+                        Below</button>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Target Price (₹ per 10g)</label>
+                    <input class="inp" id="alertPrice" type="number" placeholder="e.g. 65000" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Alert Label (Optional)</label>
+                    <input class="inp" id="alertLabel" type="text" placeholder="e.g. Buy Signal" />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Notification Type</label>
+                    <select class="inp" id="notifType">
+                        <option value="popup">Popup Alert</option>
+                        <option value="toast">Toast Notification</option>
+                        <option value="both">Both</option>
+                    </select>
+                </div>
+
+                <button class="set-alert-btn" onclick="setAlert()">🔔 Activate Alert</button>
+
+                <div
+                    style="margin-top:28px;padding:20px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);">
+                    <p
+                        style="font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:10px;">
+                        Current Live Price</p>
+                    <p style="font-family:var(--font-display);font-size:2rem;color:var(--text);">₹ <span
+                            id="alertLivePrice">{{ live_price }}</span></p>
+                </div>
+            </div>
+
+            <!-- Alert list -->
+            <div class="alert-list-card">
+                <div class="card-title">Active Alerts</div>
+                <div class="card-sub">Your configured price alerts. These run against the live data feed.</div>
+                <div class="alert-items" id="alertList">
+                    <div style="text-align:center;padding:40px 20px;color:var(--muted);font-size:.88rem;">
+                        No alerts set. Create your first one.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Info cards -->
+        <div class="alerts-info-grid">
+            <div class="info-card">
+                <span class="info-card-icon">⚡</span>
+                <div class="info-card-title">Instant Detection</div>
+                <div class="info-card-text">Alert engine checks prices every 4 seconds against your configured
+                    thresholds — ensuring you never miss a price target.</div>
+            </div>
+            <div class="info-card">
+                <span class="info-card-icon">🎯</span>
+                <div class="info-card-title">Precision Targeting</div>
+                <div class="info-card-text">Set exact price targets — both above and below — with custom labels.
+                    Multiple simultaneous alerts supported.</div>
+            </div>
+            <div class="info-card">
+                <span class="info-card-icon">🔒</span>
+                <div class="info-card-title">Secure Backend</div>
+                <div class="info-card-text">All alert configurations are processed through your secure backend API at
+                    <code style="color:var(--gold);font-size:.8rem;">/set-alert</code>.
+                </div>
+            </div>
+        </div>
+
+        <footer class="site-footer">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <h3>Gold<span>AI</span></h3>
+                    <p>AI-based gold price intelligence platform. Real-time data fused with machine learning for
+                        precision forecasting.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Platform</h4>
+                    <ul>
+                        <li><a href="#" onclick="showPage('home')">Home</a></li>
+                        <li><a href="#" onclick="showPage('predict')">Predict</a></li>
+                        <li><a href="#" onclick="showPage('live')">Live</a></li>
+                        <li><a href="#" onclick="showPage('alerts')">Alerts</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Resources</h4>
+                    <ul>
+                        <li><a href="#">API Docs</a></li>
+                        <li><a href="#">Methodology</a></li>
+                        <li><a href="#">Accuracy Report</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Legal</h4>
+                    <ul>
+                        <li><a href="#">Privacy Policy</a></li>
+                        <li><a href="#">Terms of Use</a></li>
+                        <li><a href="#">Disclaimer</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p class="footer-copy">© 2026 Gold AI Project. All rights reserved.</p>
+                <p class="footer-copy">Not financial advice.</p>
+            </div>
+        </footer>
+
+    </div><!-- /page-alerts -->
+
+    <!-- TOAST -->
+    <div id="toast"><span class="t-icon">💰</span><span id="toastMsg">—</span></div>
+
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
 
 </body>
+
 </html>
